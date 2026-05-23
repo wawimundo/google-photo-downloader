@@ -97,9 +97,21 @@ rm myids.txt.session
 - Token files are scoped by API scope: `token_<md5(scope)>.json` alongside the main token file, with fallback to the main file
 - `download.rb` proactively calls `@api.refresh_token!` before starting downloads, then reads the fresh `access_token` directly from the token file to pass into `ChunkedDownloader`
 
+## Google Photos Picker API Reference
+
+When implementing or modifying any calls to the Picker API (media item listing, URL construction, or download), consult:
+
+- **`docs/picker-api-media-items.md`** — covers `mediaItems.list`, base URL parameters (`=d`, `=dv`, `=w`/`=h`), the 60-minute URL expiry, required Authorization header, and the video `mediaMetadata.status` check.
+
+Key rules from the spec that affect this codebase:
+- Always append `=d` for image downloads and `=dv` for video downloads — bare `baseUrl` without a parameter is not valid and returns a thumbnail.
+- Every request to a `baseUrl` must include `Authorization: Bearer <token>`.
+- Base URLs expire after 60 minutes; fetch fresh URLs close to download time for large batches.
+- For videos, verify `mediaMetadata.status == "READY"` before requesting `=dv`.
+
 ## Download Behavior
 
-- **Original resolution**: Photo download URLs have no `=d`/`=dv` suffix, returning the original file (not display-size ~1600px)
+- **Original resolution**: Photo URLs use `=d` suffix (images) or `=dv` (videos) as required by the Picker API spec
 - **Concurrent downloads**: `Concurrent::FixedThreadPool`, configurable concurrency (default 3)
 - **Resumable**: `ChunkedDownloader` resumes partial downloads using `Range: bytes=N-` header; partial files are opened in append mode
 - **Retry logic**: Exponential backoff (`retry_base_delay ** retries`, capped at 60s), max 5 retries
