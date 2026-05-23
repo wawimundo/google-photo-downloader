@@ -1,0 +1,178 @@
+# Google Photos & Drive Downloader
+
+Download your Google Photos and Google Drive files to your local filesystem with resumable downloads, progress tracking, and retry logic.
+
+## Setup
+
+### 1. Configure Google Cloud
+
+1. Go to [Google Cloud Console](https://console.cloud.google.com/) and create a project (or select an existing one)
+2. Enable the required APIs:
+   - Go to **APIs & Services > Library**
+   - Enable **Google Photos Picker API**
+   - Enable **Google Drive API**
+3. Create OAuth 2.0 credentials:
+   - Go to **APIs & Services > Credentials**
+   - Click **Create Credentials > OAuth client ID**
+   - Choose **Desktop app** and give it a name
+4. Note your **Client ID** and **Client Secret** from the created credentials
+
+### 2. Install Dependencies
+
+```bash
+bundle install
+```
+
+### 3. Configure the App
+
+Copy the example config and fill in your credentials:
+
+```bash
+cp config/default.yml.example config/local.yml
+```
+
+Edit `config/local.yml`:
+
+```yaml
+google_api:
+  client_id: "YOUR_CLIENT_ID"
+  client_secret: "YOUR_CLIENT_SECRET"
+  token_file: "~/.google_downloader_token.json"
+
+output:
+  root: "./downloaded_data"        # Drive files saved here
+  photos_root: "./downloaded_photos"  # Photos saved here (separate folder)
+  drive_dir: "drive"
+  preserve_filename: true
+
+download:
+  max_retries: 5
+  retry_base_delay: 2
+  download_concurrency: 3
+  chunk_size: 8388608
+
+state:
+  database_path: "./.google_downloader_state.db"
+```
+
+### 4. Authenticate
+
+```bash
+./bin/downloader auth
+```
+
+The app will try to open your browser automatically. If it doesn't, copy and paste the URL it prints. After you authorize the app, the browser will redirect to a local page and the token is saved automatically. If the redirect doesn't reach the app, you can also paste the code or full redirect URL manually.
+
+## Usage
+
+### Google Photos
+
+Google Photos uses the **Picker API**, which requires you to interactively select photos in your browser each session. The app opens the picker, waits for you to click "Done", then works with your selection.
+
+```bash
+# List photos — opens Google Photos Picker in browser, then displays selected items with IDs
+./bin/downloader list photos
+
+# Download a photo by ID (ID obtained from 'list photos' or 'export-ids photos')
+./bin/downloader download <photo_id>
+
+# Export selected photo IDs to a file (opens Picker, saves IDs after selection)
+./bin/downloader export-ids photos --output photos_ids.txt
+
+# Export IDs and keep the session alive for repeated downloads
+./bin/downloader export-ids photos --keep-session --output photos_ids.txt
+
+# Download all photos from an IDs file
+./bin/downloader download --ids-file photos_ids.txt
+
+# Re-download all photos, even ones already marked done
+./bin/downloader download --ids-file photos_ids.txt --force
+```
+
+Photos are saved to `downloaded_photos/YYYY-MM-DD/filename.jpg` by default.
+
+### Google Drive
+
+```bash
+# List files from Google Drive
+./bin/downloader list drive
+
+# Download a Drive file by ID
+./bin/downloader download <drive_id>
+
+# Export all Drive file IDs to a file
+./bin/downloader export-ids drive --output drive_ids.txt
+# (omitting 'drive' also defaults to Drive for backward compatibility)
+./bin/downloader export-ids --output drive_ids.txt
+
+# Download all files listed in an IDs file
+./bin/downloader download --ids-file drive_ids.txt
+```
+
+Drive files are saved to `downloaded_data/` by default.
+
+### Other Commands
+
+```bash
+# Fetch metadata for a photo or Drive file
+./bin/downloader fetch <id>
+
+# Download all pending/failed items
+./bin/downloader download
+
+# Re-download all items including already-done ones
+./bin/downloader download --force
+
+# Show download status summary
+./bin/downloader status
+
+# View and reset stuck downloads
+./bin/downloader resume
+```
+
+## Downloaded Files
+
+| Source | Default path | Structure |
+|--------|-------------|-----------|
+| Google Photos | `./downloaded_photos/` | Organized by date: `YYYY-MM-DD/filename.jpg` |
+| Google Drive | `./downloaded_data/` | Flat: `filename.ext` |
+
+## Configuration
+
+| Setting | Description | Default |
+|---|---|---|
+| `google_api.client_id` | OAuth 2.0 client ID | |
+| `google_api.client_secret` | OAuth 2.0 client secret | |
+| `google_api.token_file` | Path to store OAuth tokens | `~/.google_downloader_token.json` |
+| `output.root` | Output directory for Drive downloads | `./downloaded_data` |
+| `output.photos_root` | Output directory for Photos downloads | `./downloaded_photos` |
+| `output.drive_dir` | Subdirectory within root for Drive files | `drive` |
+| `output.preserve_filename` | Use original filename vs. file ID | `true` |
+| `download.max_retries` | Max retries on download failure | `5` |
+| `download.retry_base_delay` | Base delay (seconds) between retries | `2` |
+| `download.download_concurrency` | Concurrent downloads | `3` |
+| `download.chunk_size` | HTTP chunk size in bytes | `8388608` |
+| `state.database_path` | SQLite database for download state | `./.google_downloader_state.db` |
+
+## How Photos Downloading Works
+
+The Google Photos Picker API (which replaced the deprecated Photos Library API) requires user interaction to grant access to specific photos rather than the entire library. The typical workflow is:
+
+1. **Export IDs** — run `export-ids photos --output ids.txt`, select the photos you want in the browser picker. This saves two files:
+   - `ids.txt` — the selected photo IDs
+   - `ids.txt.session` — a session sidecar (**required** for downloading Photos; don't delete it)
+2. **Download** — run `download --ids-file ids.txt` to download everything. The session is automatically cleaned up when the download completes.
+
+**To download multiple times from the same IDs file**, use `--keep-session` when exporting so the session is not deleted after the first download:
+
+```bash
+./bin/downloader export-ids photos --keep-session --output ids.txt
+./bin/downloader download --ids-file ids.txt        # run as many times as needed
+rm ids.txt.session                                  # clean up manually when done
+```
+
+You can also use `list photos` first to preview what you're selecting and grab individual IDs for `download <id>`.
+
+## License
+
+[MIT](LICENSE) © Wawi del Mundo

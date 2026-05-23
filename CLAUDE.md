@@ -1,0 +1,121 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project
+
+Ruby CLI tool for downloading Google Photos and Google Drive files. Uses the Picker API for Photos (replaced the deprecated Library API) and the Drive API for Drive files. Features resumable downloads, SQLite-backed progress tracking, concurrent downloads, and automatic file organization.
+
+RSpec test suite lives in `spec/`. Run with `bundle exec rspec`.
+
+## Testing
+
+```bash
+bundle exec rspec                     # Run full suite (186 examples)
+bundle exec rspec spec/state_spec.rb  # Run a single file
+```
+
+Spec layout mirrors the lib/ tree under `spec/`. WebMock stubs all HTTP — no real network calls in tests.
+
+Known behaviours documented by specs (not bugs to fix without care):
+- `State#mark_pending` uses `INSERT OR REPLACE` but lacks a `UNIQUE` constraint on `(file_id, source)`, so it inserts a new row rather than resetting an existing one.
+- `FileOrganizer#fallback_name` concatenates the counter suffix without a dot separator (e.g. `dup_1jpg` instead of `dup_1.jpg`).
+- MIME extension regex patterns use substring matching (`/mov/`, `/avi/`, `/mkv/`), so generic types like `video/quicktime` map to `.bin`.
+
+## Quick Start
+
+```bash
+bundle install                                          # Install deps
+./bin/downloader auth                                   # Authenticate (saves token to ~/.google_downloader_token.json)
+./bin/downloader export-ids photos --output ids.txt    # Select photos in browser picker, save IDs
+./bin/downloader download --ids-file ids.txt           # Download (requires .session sidecar from export-ids)
+```
+
+## Commands
+
+```
+./bin/downloader <command> [options]
+
+auth                                                    # OAuth 2.0 flow (local server on :9000)
+list photos|drive                                       # List items (photos requires interactive picker)
+export-ids photos|drive --output FILE                  # Export IDs to file
+export-ids photos --keep-session --output FILE         # Keep session for repeated downloads
+download [IDs]                                         # Download by ID(s), or with --ids-file
+download --ids-file FILE [--force]                     # Download from IDs file; --force re-downloads done items
+download                                               # Download all pending/failed items in DB
+download --force                                       # Re-download all items including already-done
+fetch <id>                                             # Print metadata as JSON
+status                                                 # Show DB summary (done/pending/failed/in_progress)
+resume                                                 # View and reset stuck downloads (--force resets to pending)
+```
+
+## Architecture
+
+```
+bin/downloader          # Entry point — loads config, dispatches to commands
+lib/downloader.rb       # Command router (auth/list/export-ids/download/fetch/status/resume)
+lib/config.rb           # YAML config with defaults (default.yml → config/local.yml override)
+lib/state.rb            # SQLite3 database (WAL mode) — tracks download state, progress, retries
+lib/downloader/api.rb   # API client — Picker API + Drive API, OAuth token refresh, scoped token files
+lib/downloader/chunked_downloader.rb  # Resumable chunked HTTP downloader with progress bar
+lib/downloader/file_organizer.rb      # Output path generation (date-based for Photos, flat for Drive)
+lib/downloader/commands/
+  auth.rb               # Local TCP server + OAuth redirect or manual code paste
+  download.rb           # Multi-threaded parallel downloads (Concurrent::FixedThreadPool)
+  export_ids.rb         # Picker session → IDs file + .session sidecar
+  fetch.rb              # Metadata lookup
+  list.rb               # Interactive picker or Drive listing
+  resume.rb             # View/reset stuck downloads
+  status.rb             # Summary from DB
+```
+
+## Critical: Picker Session Workflow (Google Photos)
+
+Photos IDs are **only accessible while a Picker session is alive**. The flow is:
+
+1. **`export-ids photos`** creates a Picker session, you select items, then saves:
+   - `ids.txt` — the selected IDs
+   - `ids.txt.session` — the session ID sidecar (**required** for download). When `--keep-session` is used, the content is prefixed `keep:<session_id>` so the download command knows to skip cleanup.
+
+2. **`download --ids-file ids.txt`** reads the `.session` sidecar, bulk-loads all item metadata into `@photos_cache` via `list_picker_items`, then downloads concurrently. At completion it calls `cleanup_photos_session()` which **deletes the Google Picker session and the `.session` file** — unless the file contains the `keep:` prefix.
+
+3. Without the `.session` file, `download --ids-file` cannot resolve Photos IDs — the Picker API and Drive API both fail for Photos IDs.
+
+**Always use `--keep-session`** when you plan to re-run downloads from the same IDs file:
+```bash
+./bin/downloader export-ids photos --keep-session --output myids.txt
+# Can now run download multiple times:
+./bin/downloader download --ids-file myids.txt
+# Cleanup manually when done:
+rm myids.txt.session
+```
+
+## Token Handling
+
+- `auth` saves a token file with `client_id`, `client_secret`, `refresh_token`, and `access_token`
+- `api.rb` refreshes expired tokens automatically — no manual re-auth needed unless Google revokes the refresh token
+- Token files are scoped by API scope: `token_<md5(scope)>.json` alongside the main token file, with fallback to the main file
+- `download.rb` proactively calls `@api.refresh_token!` before starting downloads, then reads the fresh `access_token` directly from the token file to pass into `ChunkedDownloader`
+
+## Download Behavior
+
+- **Original resolution**: Photo download URLs have no `=d`/`=dv` suffix, returning the original file (not display-size ~1600px)
+- **Concurrent downloads**: `Concurrent::FixedThreadPool`, configurable concurrency (default 3)
+- **Resumable**: `ChunkedDownloader` resumes partial downloads using `Range: bytes=N-` header; partial files are opened in append mode
+- **Retry logic**: Exponential backoff (`retry_base_delay ** retries`, capped at 60s), max 5 retries
+- **`--force` flag**: Skips "already downloaded" and "file exists on disk" checks, always re-downloads. When no IDs given, `--force` re-downloads all records including `done` ones (not just `pending`/`failed`)
+- **Output paths**: Photos → `downloaded_photos/YYYY-MM-DD/filename.jpg`; Drive → `downloaded_data/`
+
+## State Database
+
+SQLite at `./.google_downloader_state.db` (WAL mode). Primary key is `(file_id, source)`. Statuses: `pending → in_progress → done | failed | skipped`. Two processes can safely write concurrently on non-overlapping IDs. `mark_pending` uses `INSERT OR REPLACE`, so re-queuing an ID resets its progress.
+
+## Config
+
+Defaults in `lib/config.rb:DEFAULTS`. Override by creating `config/local.yml` (gitignored). Key paths:
+- `google_api.token_file` — OAuth token storage (default `~/.google_downloader_token.json`)
+- `output.photos_root` — where Photos go (default `./downloaded_photos`)
+- `output.root` — where Drive goes (default `./downloaded_data`)
+- `state.database_path` — SQLite DB location
+- `download.download_concurrency` — parallel download threads (default 3)
+- `download.chunk_size` — HTTP read chunk size in bytes (default 8 MB)

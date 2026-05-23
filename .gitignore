@@ -1,0 +1,28 @@
+# Credentials & tokens
+*.json
+config/local.yml
+config/default.yml
+
+# State database
+*.db
+*.db-journal
+
+# Gem artifacts
+# Gemfile.lock
+
+# Ruby
+*.o
+*.so
+*.bundle
+mkmf.log
+
+# Downloads
+downloaded_data/
+downloaded_photos/
+
+# Exported IDs
+*.txt
+
+# OS
+.DS_Store
+Thumbs.db

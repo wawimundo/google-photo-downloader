@@ -1,0 +1,22 @@
+# Google Data Downloader - Default Configuration
+# Copy to config/local.yml and modify for your environment.
+
+google_api:
+  client_id: ""
+  client_secret: ""
+  token_file: "~/.google_downloader_token.json"
+
+output:
+  root: "./downloaded_data"
+  photos_dir: "photos"
+  drive_dir: "drive"
+  preserve_filename: true
+
+download:
+  max_retries: 5
+  retry_base_delay: 2
+  download_concurrency: 3
+  chunk_size: 8388608
+
+state:
+  database_path: "./.google_downloader_state.db"
