@@ -75,8 +75,8 @@ module Downloader
         return nil unless item
 
         mf = item["mediaFile"]
-        # No suffix — omitting =d/=dv returns original resolution.
-        suffix = ""
+        mime = mf&.dig("mimeType").to_s
+        suffix = mime.start_with?("video/") ? "=dv" : "=d"
         {
           url: mf ? "#{mf["baseUrl"]}#{suffix}" : nil,
           filename: mf&.dig("filename"),

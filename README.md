@@ -173,6 +173,12 @@ rm ids.txt.session                                  # clean up manually when don
 
 You can also use `list photos` first to preview what you're selecting and grab individual IDs for `download <id>`.
 
+## Known Limitations / TODO
+
+- **60-minute URL expiry in `--ids-file` bulk downloads** — The session pre-fetch loads all photo `baseUrl`s into memory upfront. Per the Picker API spec, base URLs expire after 60 minutes. For large batches where the total download time exceeds 60 minutes, early-fetched URLs will expire and those downloads will fail. Fix: cache only metadata (filename, date, MIME type) from the session pre-fetch and make a live `get_picker_item` call per item at download time to get a fresh URL.
+
+- **No video processing status check before `=dv` download** — The Picker API docs recommend checking `mediaMetadata.status == "READY"` before using the `=dv` parameter. Videos still being processed by Google will return an error. The current retry logic may eventually succeed if processing finishes within the retry window, but there is no explicit gate.
+
 ## License
 
 [MIT](LICENSE) © Wawi del Mundo

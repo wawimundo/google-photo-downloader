@@ -109,7 +109,7 @@ RSpec.describe Downloader::API::Client do
         }.to_json)
 
       info = client.download_info("photo1")
-      expect(info[:url]).to eq("https://lh3.googleusercontent.com/abc")
+      expect(info[:url]).to eq("https://lh3.googleusercontent.com/abc=d")
       expect(info[:filename]).to eq("beach.jpg")
       expect(info[:mime_type]).to eq("image/jpeg")
       expect(info[:date]).to eq("2024-03-15")

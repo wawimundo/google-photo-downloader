@@ -321,8 +321,8 @@ module Downloader
 
       def photo_info_from_item(item)
         mf = item["mediaFile"]
-        # No suffix — omitting =d/=dv returns original resolution.
-        suffix = ""
+        mime = mf&.dig("mimeType").to_s
+        suffix = mime.start_with?("video/") ? "=dv" : "=d"
         {
           source: "photos",
           url: mf ? "#{mf["baseUrl"]}#{suffix}" : nil,
