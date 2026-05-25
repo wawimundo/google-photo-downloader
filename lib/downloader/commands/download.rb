@@ -98,14 +98,30 @@ module Downloader
 
       def download_all(records)
         pool = Concurrent::FixedThreadPool.new(@config.download_concurrency)
+        mutex = Mutex.new
+        counts = { photos: 0, photos_original: 0, drive: 0, failed: 0 }
+
         futures = records.map do |record|
           Concurrent::Future.execute(pool: pool) do
             retries = 0
             begin
               info = fetch_download_info(record.file_id)
               next unless info
-              download_file(record.file_id, record.local_path, info)
+              result = download_file(record.file_id, record.local_path, info)
+              mutex.synchronize do
+                if result
+                  if info[:source] == "photos"
+                    counts[:photos] += 1
+                    counts[:photos_original] += 1 if original_resolution_url?(info[:url])
+                  else
+                    counts[:drive] += 1
+                  end
+                else
+                  counts[:failed] += 1
+                end
+              end
             rescue API::AuthError => e
+              mutex.synchronize { counts[:failed] += 1 }
               @state.mark_failed(
                 file_id: record.file_id,
                 source: record.source,
@@ -120,6 +136,7 @@ module Downloader
                 sleep delay
                 retry
               end
+              mutex.synchronize { counts[:failed] += 1 }
               @state.mark_failed(
                 file_id: record.file_id,
                 source: record.source,
@@ -127,6 +144,7 @@ module Downloader
               )
               warn "  Failed #{record.file_id}: #{e.message}"
             rescue => e
+              mutex.synchronize { counts[:failed] += 1 }
               @state.mark_failed(
                 file_id: record.file_id,
                 source: record.source,
@@ -140,13 +158,14 @@ module Downloader
         futures.each(&:value)
         pool.shutdown
         pool.wait_for_termination(30)
+        print_summary(counts)
       end
 
       def download_file(id, local_path, info)
         url = info[:url]
         unless url
           warn "  No download URL for #{id}"
-          return
+          return false
         end
 
         record = Record.new(file_id: id, total_bytes: info[:size] || -1)
@@ -162,6 +181,20 @@ module Downloader
         else
           warn "  Failed: #{local_path}"
         end
+        success
+      end
+
+      def original_resolution_url?(url)
+        url&.end_with?("=d", "=dv")
+      end
+
+      def print_summary(counts)
+        total = counts[:photos] + counts[:drive]
+        puts "\n--- Download Summary ---"
+        puts "Total downloaded:  #{total}"
+        puts "  Photos:          #{counts[:photos]} (#{counts[:photos_original]} at original resolution)"
+        puts "  Drive files:     #{counts[:drive]}"
+        puts "  Failed:          #{counts[:failed]}" if counts[:failed] > 0
       end
 
       # Checks @photos_cache first (populated from the picker session sidecar when
