@@ -11,8 +11,9 @@ RSpec test suite lives in `spec/`. Run with `bundle exec rspec`.
 ## Testing
 
 ```bash
-bundle exec rspec                     # Run full suite (186 examples)
-bundle exec rspec spec/state_spec.rb  # Run a single file
+bundle exec rspec                          # Run full suite (216 examples)
+bundle exec rspec spec/state_spec.rb       # Run a single file
+bundle exec rspec spec/state_spec.rb:42    # Run a single example by line number
 ```
 
 Spec layout mirrors the lib/ tree under `spec/`. WebMock stubs all HTTP — no real network calls in tests.
@@ -47,6 +48,7 @@ download --force                                       # Re-download all items i
 fetch <id>                                             # Print metadata as JSON
 status                                                 # Show DB summary (done/pending/failed/in_progress)
 resume                                                 # View and reset stuck downloads (--force resets to pending)
+verify-photos [filter] [--threshold N]                 # Check downloaded photos for non-originals; filter: MMYYYY, MMYYYY-MMYYYY, YYYY-MM-DD
 ```
 
 ## Architecture
@@ -67,6 +69,7 @@ lib/downloader/commands/
   list.rb               # Interactive picker or Drive listing
   resume.rb             # View/reset stuck downloads
   status.rb             # Summary from DB
+  verify_photos.rb      # Scan downloaded_photos/ for non-originals (pure-Ruby JPEG/PNG header parsing)
 ```
 
 ## Critical: Picker Session Workflow (Google Photos)
@@ -121,6 +124,11 @@ Key rules from the spec that affect this codebase:
 ## State Database
 
 SQLite at `./.google_downloader_state.db` (WAL mode). Primary key is `(file_id, source)`. Statuses: `pending → in_progress → done | failed | skipped`. Two processes can safely write concurrently on non-overlapping IDs. `mark_pending` uses `INSERT OR REPLACE`, so re-queuing an ID resets its progress.
+
+## Known Limitations
+
+- **60-minute URL expiry for large `--ids-file` batches** — `download --ids-file` pre-fetches all photo `baseUrl`s into `@photos_cache` upfront via `list_picker_items`. Per the Picker API spec, base URLs expire after 60 minutes, so items whose URLs were fetched early in a long batch will fail. Fix: cache only metadata (filename, date, MIME type) at pre-fetch time and call `get_picker_item` per item at download time to get a fresh URL.
+- **No video processing status gate before `=dv`** — The Picker API recommends checking `mediaMetadata.status == "READY"` before using `=dv`. Videos still being processed by Google will error; the current retry logic may eventually succeed but there is no explicit pre-check.
 
 ## Config
 
