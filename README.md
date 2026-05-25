@@ -85,7 +85,7 @@ Google Photos uses the **Picker API**, which requires you to interactively selec
 # Download all photos from an IDs file
 ./bin/downloader download --ids-file photos_ids.txt
 
-# Re-download all photos, even ones already marked done
+# Re-download all photos, even ones already marked done (overwrites existing files from scratch)
 ./bin/downloader download --ids-file photos_ids.txt --force
 ```
 
@@ -120,7 +120,7 @@ Drive files are saved to `downloaded_data/` by default.
 # Download all pending/failed items
 ./bin/downloader download
 
-# Re-download all items including already-done ones
+# Re-download all items including already-done ones (overwrites existing files from scratch)
 ./bin/downloader download --force
 
 # Show download status summary
@@ -128,6 +128,22 @@ Drive files are saved to `downloaded_data/` by default.
 
 # View and reset stuck downloads
 ./bin/downloader resume
+
+# Check downloaded photos for non-originals (thumbnails vs. full resolution)
+./bin/downloader verify-photos               # check all date folders
+./bin/downloader verify-photos 012023        # check January 2023 (MMYYYY)
+./bin/downloader verify-photos 012023-062023 # check a date range
+./bin/downloader verify-photos 2023-01-15    # check a specific day
+```
+
+After each bulk download (`download --ids-file` or `download`), a summary is printed:
+
+```
+--- Download Summary ---
+Total downloaded:  142
+  Photos:          138 (138 at original resolution)
+  Drive files:     4
+  Failed:          0
 ```
 
 ## Downloaded Files
