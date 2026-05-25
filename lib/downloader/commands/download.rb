@@ -52,7 +52,7 @@ module Downloader
         end
 
         puts "Found #{pending.size} item(s) to download."
-        download_all(pending)
+        download_all(pending, force: force)
       end
 
       def download_by_id(id, force = false)
@@ -93,10 +93,10 @@ module Downloader
           mime_type: info[:mime_type],
         )
 
-        download_file(id, local_path, info)
+        download_file(id, local_path, info, force: force)
       end
 
-      def download_all(records)
+      def download_all(records, force: false)
         pool = Concurrent::FixedThreadPool.new(@config.download_concurrency)
         mutex = Mutex.new
         counts = { photos: 0, photos_original: 0, drive: 0, failed: 0 }
@@ -107,7 +107,7 @@ module Downloader
             begin
               info = fetch_download_info(record.file_id)
               next unless info
-              result = download_file(record.file_id, record.local_path, info)
+              result = download_file(record.file_id, record.local_path, info, force: force)
               mutex.synchronize do
                 if result
                   if info[:source] == "photos"
@@ -161,7 +161,7 @@ module Downloader
         print_summary(counts)
       end
 
-      def download_file(id, local_path, info)
+      def download_file(id, local_path, info, force: false)
         url = info[:url]
         unless url
           warn "  No download URL for #{id}"
@@ -174,6 +174,7 @@ module Downloader
           local_path,
           record: record,
           source: info[:source],
+          resume: !force,
         )
 
         if success
@@ -312,7 +313,7 @@ module Downloader
             status: "pending",
             mime_type: nil,
           )
-        end)
+        end, force: force)
 
         cleanup_photos_session(ids_file, session_id) unless keep_session
         puts "Session kept. Run download again or delete #{ids_file}.session when done." if keep_session

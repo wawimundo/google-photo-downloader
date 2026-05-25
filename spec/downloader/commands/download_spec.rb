@@ -67,7 +67,12 @@ RSpec.describe Downloader::Commands::Download do
       state.close
 
       build_command(["--force", "drv1"]).run
-      expect(downloader).to have_received(:download)
+      expect(downloader).to have_received(:download).with(anything, anything, hash_including(resume: false))
+    end
+
+    it "downloads with resume enabled when --force is not set" do
+      build_command(["drv1"]).run
+      expect(downloader).to have_received(:download).with(anything, anything, hash_including(resume: true))
     end
 
     it "warns when the ID cannot be resolved" do
@@ -136,7 +141,7 @@ RSpec.describe Downloader::Commands::Download do
 
       it "re-downloads done items when --force is passed" do
         build_command(["--force"]).run
-        expect(downloader).to have_received(:download).once
+        expect(downloader).to have_received(:download).with(anything, anything, hash_including(resume: false))
       end
     end
   end
@@ -166,7 +171,7 @@ RSpec.describe Downloader::Commands::Download do
 
     it "loads the IDs from the file and downloads them" do
       build_command(["--ids-file", ids_file]).run
-      expect(downloader).to have_received(:download).once
+      expect(downloader).to have_received(:download).with(anything, anything, hash_including(resume: true))
     end
 
     it "cleans up the session file when not using --keep-session" do
@@ -204,7 +209,7 @@ RSpec.describe Downloader::Commands::Download do
 
       it "re-downloads items that are already done" do
         build_command(["--ids-file", ids_file, "--force"]).run
-        expect(downloader).to have_received(:download).once
+        expect(downloader).to have_received(:download).with(anything, anything, hash_including(resume: false))
       end
     end
   end
