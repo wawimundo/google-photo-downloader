@@ -10,6 +10,7 @@ require_relative "downloader/commands/list"
 require_relative "downloader/commands/export_ids"
 require_relative "downloader/commands/resume"
 require_relative "downloader/commands/status"
+require_relative "downloader/commands/verify_photos"
 require_relative "config"
 
 module Downloader
@@ -41,6 +42,8 @@ module Downloader
       Commands::Resume.new(args, config).run
     when "status"
       Commands::Status.new(args, config).run
+    when "verify-photos"
+      Commands::VerifyPhotos.new(args, config).run
     else
       usage
       exit 1
@@ -59,6 +62,7 @@ module Downloader
         download      Download a photo or Drive file by ID
         resume        Resume failed/pending downloads
         status        Show download status summary
+        verify-photos Check downloaded photos for original resolution
 
       Run "downloader <command> --help" for command-specific help.
     USAGE
