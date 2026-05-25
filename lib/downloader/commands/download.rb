@@ -74,7 +74,9 @@ module Downloader
           puts "File missing on disk — re-downloading: #{record.local_path}"
         end
 
-        local_path = if info[:source] == "photos"
+        local_path = if record&.local_path
+          record.local_path
+        elsif info[:source] == "photos"
           @photo_organizer.organize_for_photo(id, {
             filename: info[:filename],
             mime_type: info[:mime_type],
@@ -278,7 +280,9 @@ module Downloader
             puts "Force re-downloading: #{record.local_path}"
           end
 
-          local_path = if info[:source] == "photos"
+          local_path = if record&.local_path
+            record.local_path
+          elsif info[:source] == "photos"
             @photo_organizer.organize_for_photo(id, {
               filename: info[:filename],
               mime_type: info[:mime_type],

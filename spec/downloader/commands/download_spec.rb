@@ -70,6 +70,17 @@ RSpec.describe Downloader::Commands::Download do
       expect(downloader).to have_received(:download).with(anything, anything, hash_including(resume: false))
     end
 
+    it "reuses the existing local_path on --force rather than generating a fallback name" do
+      state = Downloader::State.new(config.database_path)
+      state.ensure_schema!
+      state.mark_pending(file_id: "drv1", source: "drive", remote_name: "report.pdf", local_path: "/original/report.pdf")
+      state.mark_done(file_id: "drv1", source: "drive", local_path: "/original/report.pdf")
+      state.close
+
+      build_command(["--force", "drv1"]).run
+      expect(downloader).to have_received(:download).with(anything, "/original/report.pdf", anything)
+    end
+
     it "downloads with resume enabled when --force is not set" do
       build_command(["drv1"]).run
       expect(downloader).to have_received(:download).with(anything, anything, hash_including(resume: true))
@@ -210,6 +221,15 @@ RSpec.describe Downloader::Commands::Download do
       it "re-downloads items that are already done" do
         build_command(["--ids-file", ids_file, "--force"]).run
         expect(downloader).to have_received(:download).with(anything, anything, hash_including(resume: false))
+      end
+
+      it "reuses the existing local_path rather than generating a fallback name" do
+        build_command(["--ids-file", ids_file, "--force"]).run
+        expect(downloader).to have_received(:download).with(
+          anything,
+          File.join(tmpdir, "photos/beach.jpg"),
+          anything
+        )
       end
     end
   end
