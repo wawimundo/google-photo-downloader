@@ -1,5 +1,6 @@
 require_relative "config"
 require_relative "state"
+require_relative "downloader/cli"
 require_relative "downloader/api"
 require_relative "downloader/chunked_downloader"
 require_relative "downloader/file_organizer"
@@ -11,7 +12,6 @@ require_relative "downloader/commands/export_ids"
 require_relative "downloader/commands/resume"
 require_relative "downloader/commands/status"
 require_relative "downloader/commands/verify_photos"
-require_relative "config"
 
 module Downloader
   class Error < StandardError; end

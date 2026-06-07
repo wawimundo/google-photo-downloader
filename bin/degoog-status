@@ -1,0 +1,9 @@
+#!/usr/bin/env ruby
+require "rubygems"
+require "bundler/setup"
+
+$LOAD_PATH.unshift File.expand_path("../lib", __dir__)
+require "downloader"
+
+config = Downloader::CLI.load_config
+Downloader::Commands::Status.new(ARGV, config).run

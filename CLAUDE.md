@@ -26,36 +26,47 @@ Known behaviours documented by specs (not bugs to fix without care):
 ## Quick Start
 
 ```bash
-bundle install                                          # Install deps
-./bin/downloader auth                                   # Authenticate (saves token to ~/.google_downloader_token.json)
-./bin/downloader export-ids photos --output ids.txt    # Select photos in browser picker, save IDs
-./bin/downloader download --ids-file ids.txt           # Download (requires .session sidecar from export-ids)
+bundle install                                                  # Install deps
+./bin/degoog-auth                                               # Authenticate (saves token to ~/.google_downloader_token.json)
+./bin/degoog-export-ids photos --output ids.txt                 # Select photos in browser picker, save IDs
+./bin/degoog-download --ids-file ids.txt                        # Download (requires .session sidecar from export-ids)
 ```
 
 ## Commands
 
-```
-./bin/downloader <command> [options]
+Each command is its own executable in `bin/`:
 
-auth                                                    # OAuth 2.0 flow (local server on :9000)
-list photos|drive                                       # List items (photos requires interactive picker)
-export-ids photos|drive --output FILE                  # Export IDs to file
-export-ids photos --keep-session --output FILE         # Keep session for repeated downloads
-download [IDs]                                         # Download by ID(s), or with --ids-file
-download --ids-file FILE [--force]                     # Download from IDs file; --force re-downloads done items
-download                                               # Download all pending/failed items in DB
-download --force                                       # Re-download all items including already-done
-fetch <id>                                             # Print metadata as JSON
-status                                                 # Show DB summary (done/pending/failed/in_progress)
-resume                                                 # View and reset stuck downloads (--force resets to pending)
-verify-photos [filter] [--threshold N]                 # Check downloaded photos for non-originals; filter: MMYYYY, MMYYYY-MMYYYY, YYYY-MM-DD
 ```
+degoog-auth                                                     # OAuth 2.0 flow (local server on :9000)
+degoog-list photos|drive                                        # List items (photos requires interactive picker)
+degoog-export-ids photos|drive --output FILE                    # Export IDs to file
+degoog-export-ids photos --keep-session --output FILE           # Keep session for repeated downloads
+degoog-download [IDs]                                           # Download by ID(s), or with --ids-file
+degoog-download --ids-file FILE [--force]                       # Download from IDs file; --force re-downloads done items
+degoog-download                                                 # Download all pending/failed items in DB
+degoog-download --force                                         # Re-download all items including already-done
+degoog-fetch <id>                                               # Print metadata as JSON
+degoog-status                                                   # Show DB summary (done/pending/failed/in_progress)
+degoog-resume                                                   # View and reset stuck downloads (--force resets to pending)
+degoog-verify-photos [filter] [--threshold N]                   # Check downloaded photos for non-originals; filter: MMYYYY, MMYYYY-MMYYYY, YYYY-MM-DD
+```
+
+All commands support `--help`.
 
 ## Architecture
 
 ```
-bin/downloader          # Entry point — loads config, dispatches to commands
-lib/downloader.rb       # Command router (auth/list/export-ids/download/fetch/status/resume)
+bin/degoog-auth           # Entry point for OAuth authentication
+bin/degoog-download       # Entry point for downloading photos/Drive files
+bin/degoog-export-ids     # Entry point for exporting file IDs
+bin/degoog-fetch          # Entry point for metadata lookup
+bin/degoog-list           # Entry point for listing photos/Drive files
+bin/degoog-resume         # Entry point for resuming stuck downloads
+bin/degoog-status         # Entry point for download status summary
+bin/degoog-verify-photos  # Entry point for verifying downloaded photos
+bin/downloader            # Deprecated — prints redirect message
+lib/downloader.rb         # Shared requires + legacy Downloader.run dispatcher
+lib/downloader/cli.rb     # CLI.load_config helper used by all bin/degoog-* scripts
 lib/config.rb           # YAML config with defaults (default.yml → config/local.yml override)
 lib/state.rb            # SQLite3 database (WAL mode) — tracks download state, progress, retries
 lib/downloader/api.rb   # API client — Picker API + Drive API, OAuth token refresh, scoped token files
@@ -86,9 +97,9 @@ Photos IDs are **only accessible while a Picker session is alive**. The flow is:
 
 **Always use `--keep-session`** when you plan to re-run downloads from the same IDs file:
 ```bash
-./bin/downloader export-ids photos --keep-session --output myids.txt
+./bin/degoog-export-ids photos --keep-session --output myids.txt
 # Can now run download multiple times:
-./bin/downloader download --ids-file myids.txt
+./bin/degoog-download --ids-file myids.txt
 # Cleanup manually when done:
 rm myids.txt.session
 ```

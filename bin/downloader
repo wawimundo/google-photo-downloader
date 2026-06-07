@@ -1,8 +1,16 @@
 #!/usr/bin/env ruby
-require "rubygems"
-require "bundler/setup"
+$stderr.puts <<~MSG
+  bin/downloader is no longer the entry point. Use the individual commands:
 
-$LOAD_PATH.unshift File.expand_path("../lib", __dir__)
-require "downloader"
+    degoog-auth           Authenticate with Google (OAuth)
+    degoog-list           List photos or Drive files
+    degoog-export-ids     Export file IDs to a text file
+    degoog-download       Download photos or Drive files
+    degoog-fetch          Fetch metadata for a file
+    degoog-resume         View and reset stuck downloads
+    degoog-status         Show download status summary
+    degoog-verify-photos  Check downloaded photos for original resolution
 
-Downloader.run(ARGV)
+  All commands support --help.
+MSG
+exit 1
