@@ -23,6 +23,9 @@ downloaded_photos/
 # Exported IDs
 *.txt
 
+# Picker session sidecars
+*.session
+
 # OS
 .DS_Store
 Thumbs.db
