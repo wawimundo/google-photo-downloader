@@ -17,13 +17,26 @@ module Downloader
       end
 
       def run
+        if @args.include?("--help")
+          print_usage
+          return
+        end
+
         root    = Pathname.new(@config.photos_root)
         positional = @args.reject { |a| a.start_with?("--") }
         filter  = parse_filter(positional.first)
         folders = collect_folders(root, filter)
 
         if folders.empty?
-          puts "No matching folders found in #{root}"
+          if root.directory?
+            puts "No matching folders found in #{root}"
+            puts "Try a different filter, or omit the filter to scan all folders."
+          else
+            puts "Photos directory not found: #{root}"
+            puts "Run 'downloader download' first to download photos."
+          end
+          puts
+          print_usage
           return
         end
 
@@ -93,7 +106,10 @@ module Downloader
       end
 
       def scan(folders)
-        folders.map do |folder|
+        total = folders.size
+        folders.each_with_index.map do |folder, i|
+          $stderr.print "\rScanning #{i + 1}/#{total}: #{folder.basename}   "
+          $stderr.flush
           files = folder.children.select(&:file?)
           ok_count      = 0
           suspect_count = 0
@@ -112,7 +128,7 @@ module Downloader
             ok:      ok_count,
             suspect: suspect_count,
           )
-        end
+        end.tap { $stderr.print "\r#{' ' * 60}\r" }
       end
 
       def check_file(path)
@@ -142,6 +158,7 @@ module Downloader
           return nil unless io.getbyte == 0xFF && io.getbyte == 0xD8
           loop do
             b = io.getbyte
+            break if b.nil?
             next unless b == 0xFF
             marker = io.getbyte
             break unless marker
@@ -194,6 +211,26 @@ module Downloader
             filter[:subfolder]
           end
         end
+      end
+
+      def print_usage
+        puts <<~USAGE
+          Usage: downloader verify-photos [filter] [--threshold N]
+
+          Scans downloaded photos for suspected non-originals (thumbnails or
+          low-resolution copies) using JPEG/PNG dimension checks and file size
+          heuristics.
+
+          Filter (optional — default scans all folders):
+            MMYYYY              Single month, e.g. 062023
+            MMYYYY-MMYYYY       Date range,   e.g. 012023-062023
+            YYYY-MM-DD          ISO prefix,   e.g. 2023-06
+            <subfolder>         Exact folder name under #{@config.photos_root}
+
+          Options:
+            --threshold N       Minimum pixel dimension to be considered OK (default: #{DIM_THRESHOLD})
+            --help              Show this message
+        USAGE
       end
 
       def print_report(results, root, filter)

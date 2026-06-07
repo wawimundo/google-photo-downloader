@@ -55,6 +55,20 @@ RSpec.describe Downloader::Commands::VerifyPhotos do
       File.write("#{tmpdir}/empty.jpg", "")
       expect(command.send(:jpeg_dimensions, Pathname.new("#{tmpdir}/empty.jpg"))).to be_nil
     end
+
+    it "returns nil for a truncated JPEG with only SOI and no markers" do
+      path = Pathname.new("#{tmpdir}/trunc.jpg")
+      File.binwrite(path, [0xFF, 0xD8].pack("C*"))
+      expect(command.send(:jpeg_dimensions, path)).to be_nil
+    end
+
+    it "returns nil for a JPEG with SOI followed by non-0xFF bytes (no infinite loop at EOF)" do
+      require "timeout"
+      path = Pathname.new("#{tmpdir}/corrupt.jpg")
+      File.binwrite(path, [0xFF, 0xD8].pack("C*") + ("a" * 200))
+      result = Timeout.timeout(2) { command.send(:jpeg_dimensions, path) }
+      expect(result).to be_nil
+    end
   end
 
   describe "#check_file" do
@@ -184,6 +198,10 @@ RSpec.describe Downloader::Commands::VerifyPhotos do
       jan_dir.mkpath
       make_jpeg("#{jan_dir}/good.jpg", 4000, 3000)
       make_jpeg("#{jan_dir}/thumb.jpg", 200, 200)
+    end
+
+    it "writes scanning progress to stderr" do
+      expect { command.run }.to output(/Scanning 1\/1: 2023-01-05/).to_stderr
     end
 
     it "prints a report with the date folder" do
