@@ -11,7 +11,7 @@ module Downloader
 
       def run
         if @args.empty?
-          warn "Usage: downloader fetch <photo_id> [file_id]"
+          warn "Usage: degoog-fetch <photo_id> [file_id]"
           exit 1
         end
 

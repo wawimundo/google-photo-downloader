@@ -58,7 +58,7 @@ state:
 ### 4. Authenticate
 
 ```bash
-./bin/downloader auth
+./bin/degoog-auth
 ```
 
 The app will try to open your browser automatically. If it doesn't, copy and paste the URL it prints. After you authorize the app, the browser will redirect to a local page and the token is saved automatically. If the redirect doesn't reach the app, you can also paste the code or full redirect URL manually.
@@ -71,22 +71,22 @@ Google Photos uses the **Picker API**, which requires you to interactively selec
 
 ```bash
 # List photos — opens Google Photos Picker in browser, then displays selected items with IDs
-./bin/downloader list photos
+./bin/degoog-list photos
 
 # Download a photo by ID (ID obtained from 'list photos' or 'export-ids photos')
-./bin/downloader download <photo_id>
+./bin/degoog-download <photo_id>
 
 # Export selected photo IDs to a file (opens Picker, saves IDs after selection)
-./bin/downloader export-ids photos --output photos_ids.txt
+./bin/degoog-export-ids photos --output photos_ids.txt
 
 # Export IDs and keep the session alive for repeated downloads
-./bin/downloader export-ids photos --keep-session --output photos_ids.txt
+./bin/degoog-export-ids photos --keep-session --output photos_ids.txt
 
 # Download all photos from an IDs file
-./bin/downloader download --ids-file photos_ids.txt
+./bin/degoog-download --ids-file photos_ids.txt
 
 # Re-download all photos, even ones already marked done (overwrites existing files from scratch)
-./bin/downloader download --ids-file photos_ids.txt --force
+./bin/degoog-download --ids-file photos_ids.txt --force
 ```
 
 Photos are saved to `downloaded_photos/YYYY-MM-DD/filename.jpg` by default.
@@ -95,18 +95,18 @@ Photos are saved to `downloaded_photos/YYYY-MM-DD/filename.jpg` by default.
 
 ```bash
 # List files from Google Drive
-./bin/downloader list drive
+./bin/degoog-list drive
 
 # Download a Drive file by ID
-./bin/downloader download <drive_id>
+./bin/degoog-download <drive_id>
 
 # Export all Drive file IDs to a file
-./bin/downloader export-ids drive --output drive_ids.txt
+./bin/degoog-export-ids drive --output drive_ids.txt
 # (omitting 'drive' also defaults to Drive for backward compatibility)
-./bin/downloader export-ids --output drive_ids.txt
+./bin/degoog-export-ids --output drive_ids.txt
 
 # Download all files listed in an IDs file
-./bin/downloader download --ids-file drive_ids.txt
+./bin/degoog-download --ids-file drive_ids.txt
 ```
 
 Drive files are saved to `downloaded_data/` by default.
@@ -115,25 +115,25 @@ Drive files are saved to `downloaded_data/` by default.
 
 ```bash
 # Fetch metadata for a photo or Drive file
-./bin/downloader fetch <id>
+./bin/degoog-fetch <id>
 
 # Download all pending/failed items
-./bin/downloader download
+./bin/degoog-download
 
 # Re-download all items including already-done ones (overwrites existing files from scratch)
-./bin/downloader download --force
+./bin/degoog-download --force
 
 # Show download status summary
-./bin/downloader status
+./bin/degoog-status
 
 # View and reset stuck downloads
-./bin/downloader resume
+./bin/degoog-resume
 
 # Check downloaded photos for non-originals (thumbnails vs. full resolution)
-./bin/downloader verify-photos               # check all date folders
-./bin/downloader verify-photos 012023        # check January 2023 (MMYYYY)
-./bin/downloader verify-photos 012023-062023 # check a date range
-./bin/downloader verify-photos 2023-01-15    # check a specific day
+./bin/degoog-verify-photos               # check all date folders
+./bin/degoog-verify-photos 012023        # check January 2023 (MMYYYY)
+./bin/degoog-verify-photos 012023-062023 # check a date range
+./bin/degoog-verify-photos 2023-01-15    # check a specific day
 ```
 
 After each bulk download (`download --ids-file` or `download`), a summary is printed:
@@ -174,20 +174,20 @@ Total downloaded:  142
 
 The Google Photos Picker API (which replaced the deprecated Photos Library API) requires user interaction to grant access to specific photos rather than the entire library. The typical workflow is:
 
-1. **Export IDs** — run `export-ids photos --output ids.txt`, select the photos you want in the browser picker. This saves two files:
+1. **Export IDs** — run `degoog-export-ids photos --output ids.txt`, select the photos you want in the browser picker. This saves two files:
    - `ids.txt` — the selected photo IDs
    - `ids.txt.session` — a session sidecar (**required** for downloading Photos; don't delete it)
-2. **Download** — run `download --ids-file ids.txt` to download everything. The session is automatically cleaned up when the download completes.
+2. **Download** — run `degoog-download --ids-file ids.txt` to download everything. The session is automatically cleaned up when the download completes.
 
 **To download multiple times from the same IDs file**, use `--keep-session` when exporting so the session is not deleted after the first download:
 
 ```bash
-./bin/downloader export-ids photos --keep-session --output ids.txt
-./bin/downloader download --ids-file ids.txt        # run as many times as needed
-rm ids.txt.session                                  # clean up manually when done
+./bin/degoog-export-ids photos --keep-session --output ids.txt
+./bin/degoog-download --ids-file ids.txt        # run as many times as needed
+rm ids.txt.session                              # clean up manually when done
 ```
 
-You can also use `list photos` first to preview what you're selecting and grab individual IDs for `download <id>`.
+You can also use `degoog-list photos` first to preview what you're selecting and grab individual IDs for `degoog-download <id>`.
 
 ## Known Limitations / TODO
 

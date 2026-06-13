@@ -33,7 +33,7 @@ module Downloader
             puts "Try a different filter, or omit the filter to scan all folders."
           else
             puts "Photos directory not found: #{root}"
-            puts "Run 'downloader download' first to download photos."
+            puts "Run 'degoog-download' first to download photos."
           end
           puts
           print_usage
@@ -215,7 +215,7 @@ module Downloader
 
       def print_usage
         puts <<~USAGE
-          Usage: downloader verify-photos [filter] [--threshold N]
+          Usage: degoog-verify-photos [filter] [--threshold N]
 
           Scans downloaded photos for suspected non-originals (thumbnails or
           low-resolution copies) using JPEG/PNG dimension checks and file size
@@ -267,7 +267,7 @@ module Downloader
             puts "  #{r.date}   #{r.suspect}/#{r.total}  (#{pct}%)"
           end
           puts "\nTo re-download these items, re-run:"
-          puts "  ./bin/downloader download --ids-file <ids-file>"
+          puts "  degoog-download --ids-file <ids-file>"
           puts "  (ensure the .session sidecar is present)"
         end
       end

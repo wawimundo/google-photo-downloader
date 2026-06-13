@@ -72,7 +72,7 @@ module Downloader
 
         puts "Exported #{ids.size} Photos ID(s) to #{output_path}"
         puts "Session saved to #{output_path}.session"
-        puts "Run: ./bin/downloader download --ids-file #{output_path}"
+        puts "Run: degoog-download --ids-file #{output_path}"
         if keep_session
           puts "Note: --keep-session was used — the session is NOT deleted after download."
           puts "Clean up manually: rm #{output_path}.session"

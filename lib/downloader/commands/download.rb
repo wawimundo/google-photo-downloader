@@ -229,12 +229,12 @@ module Downloader
         ids_file = @args.delete_at(idx + 1)
         @args.delete_at(idx)
         unless ids_file
-          warn "Usage: downloader download --ids-file <file.txt>"
+          warn "Usage: degoog-download --ids-file <file.txt>"
           return
         end
 
         if ids_file.start_with?("--")
-          warn "Error: expected file path after --ids-file, got '#{@args.first || ids_file}'. Usage: downloader download --ids-file <file.txt>"
+          warn "Error: expected file path after --ids-file, got '#{@args.first || ids_file}'. Usage: degoog-download --ids-file <file.txt>"
           return
         end
 
