@@ -167,6 +167,8 @@ module Downloader
 
       def list_drive(page_token)
         @api.list_drive(page_size: PAGE_SIZE, page_token: page_token)
+      rescue API::AuthError
+        raise
       rescue API::Error => e
         warn "API error (drive): #{e.message}"
         nil

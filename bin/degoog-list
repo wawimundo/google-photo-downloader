@@ -7,4 +7,4 @@ require "downloader"
 
 config = Downloader::CLI.load_config
 config.validate!
-Downloader::Commands::List.new(ARGV, config).run
+Downloader::CLI.run { Downloader::Commands::List.new(ARGV, config).run }

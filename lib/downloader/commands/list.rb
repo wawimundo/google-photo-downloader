@@ -90,6 +90,8 @@ module Downloader
           page_token = items["nextPageToken"]
         end
         puts "\nTotal: #{total} item(s)" if total > 0
+      rescue API::AuthError
+        raise
       rescue API::Error => e
         warn "API error (drive): #{e.message}"
       end

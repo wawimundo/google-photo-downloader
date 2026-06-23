@@ -136,7 +136,11 @@ module Downloader
             hash["client_id"] = @config.client_id
             hash["client_secret"] = @config.client_secret
             creds = build_credentials(hash)
-            creds.refresh!
+            begin
+              creds.refresh!
+            rescue Google::Auth::AuthorizationError, Signet::AuthorizationError
+              raise AuthError, "Token has been revoked or expired. Run 'degoog-auth' to re-authenticate."
+            end
             hash["access_token"] = creds.access_token
             hash["expires_at"] = creds.expires_at.to_i if creds.expires_at
             path.write(hash.to_json)
@@ -167,8 +171,8 @@ module Downloader
         end
         begin
           @credentials.refresh!
-        rescue Signet::AuthorizationError => e
-          raise AuthError, "Token refresh failed: #{e.message}"
+        rescue Google::Auth::AuthorizationError, Signet::AuthorizationError
+          raise AuthError, "Token has been revoked or expired. Run 'degoog-auth' to re-authenticate."
         rescue StandardError => e
           raise Error, "Token refresh network error: #{e.message}"
         end

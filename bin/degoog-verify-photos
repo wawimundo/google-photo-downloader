@@ -6,4 +6,4 @@ $LOAD_PATH.unshift File.expand_path("../lib", __dir__)
 require "downloader"
 
 config = Downloader::CLI.load_config
-Downloader::Commands::VerifyPhotos.new(ARGV, config).run
+Downloader::CLI.run { Downloader::Commands::VerifyPhotos.new(ARGV, config).run }
