@@ -27,7 +27,14 @@ module Downloader
           @args.shift
         end
 
-        source      = parse_source
+        source = parse_source
+
+        # Warn on unknown flags that appear after the source argument
+        while @args.first&.start_with?("--")
+          warn "Warning: unknown flag '#{@args.first}' for export-ids (did you mean --output?)"
+          @args.shift
+        end
+
         output_path = parse_output_path(source, output_arg)
 
         if source == :photos
