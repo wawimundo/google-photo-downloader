@@ -1,27 +1,58 @@
-# Google Photos & Drive Downloader
+# Google Photos & Drive Downloader (Degoog Tools)
 
-Download your Google Photos and Google Drive files to your local filesystem with resumable downloads, progress tracking, and retry logic.
+A Ruby CLI for backing up Google Photos and Google Drive files to your local machine. Built for large, long-running batches — downloads resume from partial files, progress is tracked in SQLite across runs, and failed items are retried automatically with exponential backoff.
+
+Photos are downloaded at original resolution via the Google Photos Picker API (images and videos), organized into date-based folders, and selectable through an interactive browser picker. Drive files download directly by ID. You can export ID lists for batch workflows, run concurrent transfers, inspect status, reset stuck downloads, and verify that saved photos are full-resolution originals rather than thumbnails. It also includes an [OpenClaw](https://github.com/openclaw/openclaw) skill for agent-driven automation of downloads, authentication, and status monitoring.
+
+![OpenClaw Degoog download demo](screenshots/degoog-openclaw-dgxspark.png)
+
+## Table of Contents
+
+- [Setup](#setup)
+  - [1. Configure Google Cloud](#1-configure-google-cloud)
+  - [2. Install Dependencies](#2-install-dependencies)
+  - [3. Configure the App](#3-configure-the-app)
+  - [4. Authenticate](#4-authenticate)
+- [Usage](#usage)
+  - [Google Photos](#google-photos)
+  - [Google Drive](#google-drive)
+  - [Other Commands](#other-commands)
+- [Downloaded Files](#downloaded-files)
+- [Configuration](#configuration)
+- [How Photos Downloading Works](#how-photos-downloading-works)
+- [Known Limitations / TODO](#known-limitations--todo)
+- [OpenClaw Skill](#openclaw-skill)
+  - [Usage](#usage-1)
+- [License](#license)
+
+
 
 ## Setup
+
+
 
 ### 1. Configure Google Cloud
 
 1. Go to [Google Cloud Console](https://console.cloud.google.com/) and create a project (or select an existing one)
 2. Enable the required APIs:
-   - Go to **APIs & Services > Library**
-   - Enable **Google Photos Picker API**
-   - Enable **Google Drive API**
+  - Go to **APIs & Services > Library**
+  - Enable **Google Photos Picker API**
+  - Enable **Google Drive API**
 3. Create OAuth 2.0 credentials:
-   - Go to **APIs & Services > Credentials**
-   - Click **Create Credentials > OAuth client ID**
-   - Choose **Desktop app** and give it a name
+  - Go to **APIs & Services > Credentials**
+  - Click **Create Credentials > OAuth client ID**
+  - Choose **Desktop app** and give it a name
 4. Note your **Client ID** and **Client Secret** from the created credentials
+
+
 
 ### 2. Install Dependencies
 
 ```bash
 bundle install
 ```
+
+
 
 ### 3. Configure the App
 
@@ -55,6 +86,8 @@ state:
   database_path: "./.google_downloader_state.db"
 ```
 
+
+
 ### 4. Authenticate
 
 ```bash
@@ -64,6 +97,8 @@ state:
 The app will try to open your browser automatically. If it doesn't, copy and paste the URL it prints. After you authorize the app, the browser will redirect to a local page and the token is saved automatically. If the redirect doesn't reach the app, you can also paste the code or full redirect URL manually.
 
 ## Usage
+
+
 
 ### Google Photos
 
@@ -146,37 +181,47 @@ Total downloaded:  142
   Failed:          0
 ```
 
+
+
 ## Downloaded Files
 
-| Source | Default path | Structure |
-|--------|-------------|-----------|
+
+| Source        | Default path           | Structure                                    |
+| ------------- | ---------------------- | -------------------------------------------- |
 | Google Photos | `./downloaded_photos/` | Organized by date: `YYYY-MM-DD/filename.jpg` |
-| Google Drive | `./downloaded_data/` | Flat: `filename.ext` |
+| Google Drive  | `./downloaded_data/`   | Flat: `filename.ext`                         |
+
+
+
 
 ## Configuration
 
-| Setting | Description | Default |
-|---|---|---|
-| `google_api.client_id` | OAuth 2.0 client ID | |
-| `google_api.client_secret` | OAuth 2.0 client secret | |
-| `google_api.token_file` | Path to store OAuth tokens | `~/.google_downloader_token.json` |
-| `output.root` | Output directory for Drive downloads | `./downloaded_data` |
-| `output.photos_root` | Output directory for Photos downloads | `./downloaded_photos` |
-| `output.drive_dir` | Subdirectory within root for Drive files | `drive` |
-| `output.preserve_filename` | Use original filename vs. file ID | `true` |
-| `download.max_retries` | Max retries on download failure | `5` |
-| `download.retry_base_delay` | Base delay (seconds) between retries | `2` |
-| `download.download_concurrency` | Concurrent downloads | `3` |
-| `download.chunk_size` | HTTP chunk size in bytes | `8388608` |
-| `state.database_path` | SQLite database for download state | `./.google_downloader_state.db` |
+
+| Setting                         | Description                              | Default                           |
+| ------------------------------- | ---------------------------------------- | --------------------------------- |
+| `google_api.client_id`          | OAuth 2.0 client ID                      |                                   |
+| `google_api.client_secret`      | OAuth 2.0 client secret                  |                                   |
+| `google_api.token_file`         | Path to store OAuth tokens               | `~/.google_downloader_token.json` |
+| `output.root`                   | Output directory for Drive downloads     | `./downloaded_data`               |
+| `output.photos_root`            | Output directory for Photos downloads    | `./downloaded_photos`             |
+| `output.drive_dir`              | Subdirectory within root for Drive files | `drive`                           |
+| `output.preserve_filename`      | Use original filename vs. file ID        | `true`                            |
+| `download.max_retries`          | Max retries on download failure          | `5`                               |
+| `download.retry_base_delay`     | Base delay (seconds) between retries     | `2`                               |
+| `download.download_concurrency` | Concurrent downloads                     | `3`                               |
+| `download.chunk_size`           | HTTP chunk size in bytes                 | `8388608`                         |
+| `state.database_path`           | SQLite database for download state       | `./.google_downloader_state.db`   |
+
+
+
 
 ## How Photos Downloading Works
 
 The Google Photos Picker API (which replaced the deprecated Photos Library API) requires user interaction to grant access to specific photos rather than the entire library. The typical workflow is:
 
 1. **Export IDs** — run `degoog-export-ids photos --output ids.txt`, select the photos you want in the browser picker. This saves two files:
-   - `ids.txt` — the selected photo IDs
-   - `ids.txt.session` — a session sidecar (**required** for downloading Photos; don't delete it)
+  - `ids.txt` — the selected photo IDs
+  - `ids.txt.session` — a session sidecar (**required** for downloading Photos; don't delete it)
 2. **Download** — run `degoog-download --ids-file ids.txt` to download everything. The session is automatically cleaned up when the download completes.
 
 **To download multiple times from the same IDs file**, use `--keep-session` when exporting so the session is not deleted after the first download:
@@ -191,9 +236,10 @@ You can also use `degoog-list photos` first to preview what you're selecting and
 
 ## Known Limitations / TODO
 
-- **60-minute URL expiry in `--ids-file` bulk downloads** — The session pre-fetch loads all photo `baseUrl`s into memory upfront. Per the Picker API spec, base URLs expire after 60 minutes. For large batches where the total download time exceeds 60 minutes, early-fetched URLs will expire and those downloads will fail. Fix: cache only metadata (filename, date, MIME type) from the session pre-fetch and make a live `get_picker_item` call per item at download time to get a fresh URL.
+- **60-minute URL expiry in** `--ids-file` **bulk downloads** — The session pre-fetch loads all photo `baseUrl`s into memory upfront. Per the Picker API spec, base URLs expire after 60 minutes. For large batches where the total download time exceeds 60 minutes, early-fetched URLs will expire and those downloads will fail. Fix: cache only metadata (filename, date, MIME type) from the session pre-fetch and make a live `get_picker_item` call per item at download time to get a fresh URL.
+- **No video processing status check before** `=dv` **download** — The Picker API docs recommend checking `mediaMetadata.status == "READY"` before using the `=dv` parameter. Videos still being processed by Google will return an error. The current retry logic may eventually succeed if processing finishes within the retry window, but there is no explicit gate.
 
-- **No video processing status check before `=dv` download** — The Picker API docs recommend checking `mediaMetadata.status == "READY"` before using the `=dv` parameter. Videos still being processed by Google will return an error. The current retry logic may eventually succeed if processing finishes within the retry window, but there is no explicit gate.
+
 
 ## OpenClaw Skill
 
@@ -206,12 +252,12 @@ The skill is located at `openclaw/SKILL.md`. To use it with OpenClaw:
 1. Install OpenClaw following the [installation instructions](https://github.com/openclaw/openclaw#installation)
 2. Add this skill to your OpenClaw configuration by referencing the `openclaw/SKILL.md` file
 3. The skill enables OpenClaw agents to automate:
-   - Google Photos and Drive downloads
-   - Authentication flow management
-   - Batch download operations
-   - Status monitoring and verification
+  - Google Photos and Drive downloads
+  - Authentication flow management
+  - Batch download operations
+  - Status monitoring and verification
 
-See [`openclaw/SKILL.md`](openclaw/SKILL.md) for detailed skill documentation.
+See `[openclaw/SKILL.md](openclaw/SKILL.md)` for detailed skill documentation.
 
 ## License
 
