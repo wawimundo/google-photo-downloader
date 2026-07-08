@@ -195,6 +195,24 @@ You can also use `degoog-list photos` first to preview what you're selecting and
 
 - **No video processing status check before `=dv` download** — The Picker API docs recommend checking `mediaMetadata.status == "READY"` before using the `=dv` parameter. Videos still being processed by Google will return an error. The current retry logic may eventually succeed if processing finishes within the retry window, but there is no explicit gate.
 
+## OpenClaw Skill
+
+This repository includes an [OpenClaw](https://github.com/openclaw/openclaw) skill for integration with the OpenClaw automation framework.
+
+### Usage
+
+The skill is located at `openclaw/SKILL.md`. To use it with OpenClaw:
+
+1. Install OpenClaw following the [installation instructions](https://github.com/openclaw/openclaw#installation)
+2. Add this skill to your OpenClaw configuration by referencing the `openclaw/SKILL.md` file
+3. The skill enables OpenClaw agents to automate:
+   - Google Photos and Drive downloads
+   - Authentication flow management
+   - Batch download operations
+   - Status monitoring and verification
+
+See [`openclaw/SKILL.md`](openclaw/SKILL.md) for detailed skill documentation.
+
 ## License
 
 [MIT](LICENSE) © Wawi del Mundo
